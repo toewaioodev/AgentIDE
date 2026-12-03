@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentIDE — A local-first AI coding IDE for Android</title>
+<meta name="description" content="AgentIDE is a local-first AI coding IDE for Android: a real editor, a real Linux terminal, and a local AI agent, on your phone.">
+<!--
+  Canonical address once GitHub Pages is enabled (Settings → Pages → Deploy from /docs):
+  https://toewaioodev.github.io/AgentIDE/
+  All repo links below use the toewaioodev placeholder until the owner is confirmed.
+-->
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --surface: #1c2330;
+    --surface-2: #212b3a;
+    --border: #2d3748;
+    --text: #e6edf3;
+    --muted: #9aa7b8;
+    --accent: #3ddc84;
+    --accent-dim: #1f7a4d;
+    --purple: #c792ea;
+    --yellow: #e5c07b;
+    --green: #98c379;
+    --blue: #61afef;
+    --red: #e06c75;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* --- Nav --- */
+  nav {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(13, 17, 23, 0.92);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+  }
+  nav .wrap {
+    display: flex; align-items: center; gap: 28px;
+    height: 60px;
+  }
+  .logo { font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+  .logo span { color: var(--accent); }
+  .logo:hover { text-decoration: none; }
+  nav ul { list-style: none; display: flex; gap: 22px; margin-left: auto; }
+  nav ul a { color: var(--muted); font-size: 15px; }
+  nav ul a:hover { color: var(--text); text-decoration: none; }
+  nav .nav-cta {
+    color: var(--bg); background: var(--accent);
+    padding: 7px 14px; border-radius: 8px; font-weight: 600; font-size: 14px;
+  }
+  nav .nav-cta:hover { text-decoration: none; background: #4de89a; }
+
+  /* --- Hero --- */
+  .hero { padding: 72px 0 64px; }
+  .hero .wrap { display: flex; gap: 56px; align-items: center; }
+  .hero-copy { flex: 1 1 480px; }
+  .hero h1 { font-size: 56px; line-height: 1.05; letter-spacing: -0.03em; }
+  .hero h1 span { color: var(--accent); }
+  .tagline { font-size: 20px; color: var(--muted); margin: 18px 0 26px; max-width: 520px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+  .badge {
+    font-size: 13px; font-weight: 600; color: var(--text);
+    background: var(--bg-soft); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 999px;
+  }
+  .badge.gpl { color: var(--accent); border-color: var(--accent-dim); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-block; padding: 12px 22px; border-radius: 10px;
+    font-weight: 600; font-size: 16px;
+  }
+  .btn:hover { text-decoration: none; }
+  .btn-primary { background: var(--accent); color: #06130c; }
+  .btn-primary:hover { background: #4de89a; }
+  .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--surface-2); }
+  .hero-note { margin-top: 16px; font-size: 14px; color: var(--muted); }
+
+  /* --- Phone mockup --- */
+  .phone {
+    flex: 0 0 300px; width: 300px;
+    background: #05070a; border: 1px solid var(--border);
+    border-radius: 36px; padding: 12px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  }
+  .phone-screen {
+    background: var(--bg-soft); border-radius: 26px;
+    overflow: hidden; height: 520px;
+    display: flex; flex-direction: column;
+  }
+  .phone-topbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 14px 8px; font-size: 13px; color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .phone-topbar .file { color: var(--text); font-weight: 600; }
+  .phone-topbar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: auto; }
+  .phone-code { padding: 16px 16px 8px; font-size: 13.5px; line-height: 1.75; overflow: hidden; }
+  .phone-code .ln { color: #4b5568; display: inline-block; width: 20px; user-select: none; }
+  .k-kw { color: var(--purple); }
+  .k-fn { color: var(--yellow); }
+  .k-str { color: var(--green); }
+  .k-type { color: var(--blue); }
+  .k-com { color: #5c6773; font-style: italic; }
+  .phone-status {
+    margin-top: auto; padding: 8px 14px;
+    border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+  }
+  .phone-nav {
+    display: flex; justify-content: space-around;
+    padding: 10px 0 4px; color: var(--muted); font-size: 11px;
+  }
+  .phone-nav b { color: var(--accent); font-weight: 600; }
+
+  /* --- Sections --- */
+  section { padding: 64px 0; }
+  section h2 { font-size: 32px; letter-spacing: -0.02em; margin-bottom: 12px; }
+  .section-sub { color: var(--muted); max-width: 640px; margin-bottom: 32px; }
+  .alt { background: var(--bg-soft); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+  /* --- Feature grid --- */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px;
+  }
+  .card svg { width: 28px; height: 28px; stroke: var(--accent); margin-bottom: 14px; }
+  .card h3 { font-size: 18px; margin-bottom: 6px; }
+  .card p { color: var(--muted); font-size: 15px; }
+
+  /* --- Steps --- */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; counter-reset: step; }
+  .step { position: relative; padding-top: 8px; }
+  .step .num {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--accent); color: #06130c;
+    font-weight: 700; display: flex; align-items: center; justify-content: center;
+    margin-bottom: 14px;
+  }
+  .step h3 { font-size: 17px; margin-bottom: 6px; }
+  .step p { color: var(--muted); font-size: 15px; }
+
+  /* --- Install --- */
+  .install-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px; margin-bottom: 20px;
+  }
+  .install-box h3 { font-size: 18px; margin-bottom: 12px; }
+  pre {
+    background: #05070a; border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px;
+    font-size: 14px; line-height: 1.7; overflow-x: auto; color: #c9d1d9;
+  }
+  pre .c { color: #5c6773; }
+  .reqs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .req {
+    background: var(--bg-soft); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px; font-size: 14px; color: var(--muted);
+  }
+  .req b { color: var(--text); }
+
+  /* --- Tables --- */
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow-x: auto; }
+
+  /* --- Docs --- */
+  .doc-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .doc-list a {
+    display: block; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px; color: var(--text);
+  }
+  .doc-list a:hover { border-color: var(--accent-dim); text-decoration: none; }
+  .doc-list b { display: block; font-size: 16px; }
+  .doc-list span { color: var(--muted); font-size: 14px; }
+
+  /* --- Footer --- */
+  footer { border-top: 1px solid var(--border); padding: 40px 0; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  footer .left { flex: 1; }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--text); }
+
+  /* --- Responsive --- */
+  @media (max-width: 860px) {
+    .hero .wrap { flex-direction: column; gap: 40px; }
+    .hero { padding: 48px 0; }
+    .hero h1 { font-size: 42px; }
+    .phone { flex: none; }
+    .grid { grid-template-columns: 1fr 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .doc-list { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    nav ul { display: none; }
+    .grid, .steps { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 36px; }
+    .tagline { font-size: 18px; }
+    section { padding: 48px 0; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#">Agent<span>IDE</span></a>
+    <ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#install">Install</a></li>
+      <li><a href="#docs">Docs</a></li>
+    </ul>
+    <a class="nav-cta" href="https://github.com/&lt;owner&gt;/AgentIDE">GitHub</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <h1>Agent<span>IDE</span></h1>
+      <p class="tagline">A local-first AI coding IDE for Android — a real editor, a real Linux terminal, and a local AI agent, on your phone.</p>
+      <div class="badges">
+        <span class="badge gpl">GPL-3.0</span>
+        <span class="badge">Android</span>
+        <span class="badge">minSdk 26</span>
+        <span class="badge">v0.25.2</span>
+        <span class="badge">Kotlin 2.4.21</span>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="https://github.com/&lt;owner&gt;/AgentIDE/releases">Download APK</a>
+        <a class="btn btn-secondary" href="https://github.com/&lt;owner&gt;/AgentIDE">View on GitHub</a>
+      </div>
+      <p class="hero-note">Free software. No account, no remote server — everything runs on your device.</p>
+    </div>
+
+    <div class="phone" aria-hidden="true">
+      <div class="phone-screen">
+        <div class="phone-topbar">
+          <span class="file">Main.kt</span>
+          <span>· Kotlin</span>
+          <span class="dot"></span>
+        </div>
+        <pre class="phone-code"><span class="ln">1</span> <span class="k-kw">fun</span> <span class="k-fn">main</span>() {
+<span class="ln">2</span>     <span class="k-kw">val</span> name = <span class="k-str">"AgentIDE"</span>
+<span class="ln">3</span>     <span class="k-fn">println</span>(<span class="k-str">"Hello from </span>$name<span class="k-str">"</span>)
+<span class="ln">4</span>
+<span class="ln">5</span>     <span class="k-kw">val</span> project = <span class="k-type">Project</span>(<span class="k-str">"hello"</span>)
+<span class="ln">6</span>     project.<span class="k-fn">build</span>()
+<span class="ln">7</span> }
+<span class="ln">8</span>
+<span class="ln">9</span> <span class="k-com">// edit, run, commit — on your phone</span></pre>
+        <div class="phone-status">Ln 9, Col 1 &nbsp;•&nbsp; Kotlin &nbsp;•&nbsp; 9 lines</div>
+        <div class="phone-nav"><span>Workspace</span><b>Editor</b><span>Terminal</span><span>Git</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Everything you need to code on your phone</h2>
+    <p class="section-sub">A professional IDE, not a text editor with a theme. Every feature below runs locally on the device.</p>
+    <div class="grid">
+      <div class="card">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <h3>Code editor</h3>
+        <p>Native SoraX editor with TextMate highlighting for 21 languages, find &amp; replace, per-language formatting, and save-all with dirty-tab protection.</p>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>
+        <h3>Markdown preview &amp; installable languages</h3>
+        <p>Edit/Preview toggle renders Markdown natively (no WebView). Missing languages install on tap — 13 more grammars, straight from the VS Code repo.</p>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 13 4 9"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        <h3>Real Linux terminal</h3>
+        <p>A real PTY (<code>/bin/bash -l</code>) inside a local proot Ubuntu/Alpine runtime — multi-session, key bar, and session recovery.</p>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.9 4.9l2.8 2.8"/><path d="M16.3 16.3l2.8 2.8"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="M4.9 19.1l2.8-2.8"/><path d="M16.3 7.7l2.8-2.8"/></svg>
+        <h3>OpenCode AI agent</h3>
+        <p>OpenCode v2.4.2 runs locally in the runtime and edits real project files — ask it in the terminal, review the diff, run the tests.</p>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>
+        <h3>Git + GitHub</h3>
+        <p>Status, stage, commit, branch, log, diff, pull and push via the runtime git CLI. Push uses a Keystore-encrypted Personal Access Token from Settings.</p>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><polyline points="6 9 6 13"/><polyline points="10 9 10 13"/><polyline points="14 9 14 13"/><polyline points="18 9 18 13"/></svg>
+        <h3>Language servers</h3>
+        <p>Diagnostics, completion, hover and rename for Python, TypeScript, JSON, HTML, CSS, PHP and Rust — with a Language Servers page in Settings showing every server's status.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="alt">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="section-sub">Four steps from an APK to a working project. No root, no remote server.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>Install the APK</h3>
+        <p>Download the debug APK from Releases and install it on an ARM64 Android phone (Android 8.0+). It installs over previous builds.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>Run the first-run wizard</h3>
+        <p>The wizard downloads and installs the Linux runtime (Ubuntu or Alpine, ~30 MB) into the app's own storage. It resumes if it is interrupted.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>Create or open a project</h3>
+        <p>Create a project in Workspace, or import one from device storage. Language servers install automatically when you first open a file.</p>
+      </div>
+      <div class="step">
+        <div class="num">4</div>
+        <h3>Edit, run, ask, commit</h3>
+        <p>Edit in the SoraX editor, run in the terminal, ask OpenCode to change code, and commit through Git — all on-device.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install &amp; build from source</h2>
+    <p class="section-sub">Prefer the APK, or build it yourself — the whole project is open source under GPL-3.0.</p>
+    <div class="install-box">
+      <h3>Download</h3>
+      <p>Grab the latest debug APK from the <a href="https://github.com/&lt;owner&gt;/AgentIDE/releases">Releases page</a> and install it on your phone. Updates install over the previous build — never uninstall.</p>
+    </div>
+    <div class="install-box">
+      <h3>Build from source</h3>
+<pre><span class="c"># Requires: JDK 17, Android SDK (platform 36, build-tools 36.0.0),</span>
+<span class="c"># NDK 28.2.13676358, CMake 3.22.1, Gradle 9.6.0, ANDROID_HOME set</span>
+git clone https://github.com/&lt;owner&gt;/AgentIDE.git
+cd AgentIDE
+./gradlew assembleDebug   <span class="c"># APK: app/build/outputs/apk/debug/app-debug.apk</span>
+./gradlew test lint        <span class="c"># unit tests + lint</span></pre>
+      <div class="reqs">
+        <span class="req"><b>Device:</b> ARM64 Android 8.0+</span>
+        <span class="req"><b>Runtime:</b> ~30 MB rootfs</span>
+        <span class="req"><b>OpenCode:</b> ~123 MB download / ~257 MB installed</span>
+        <span class="req"><b>Network:</b> only for one-time downloads</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="stack" class="alt">
+  <div class="wrap">
+    <h2>Tech stack</h2>
+    <p class="section-sub">Built on open components, all of them running on the device.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Layer</th><th>Choice</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Language / UI</td><td>Kotlin 2.4.21, Jetpack Compose (BOM 2025.10.01), Material 3</td></tr>
+          <tr><td>Editor</td><td>SoraX 0.24.7 (vendored, LGPL-2.1) + TextMate grammars</td></tr>
+          <tr><td>Terminal</td><td>Termux TerminalView (Apache-2.0) over proot</td></tr>
+          <tr><td>Runtime</td><td>proot (<code>pr</code> fork) + Ubuntu/Alpine rootfs</td></tr>
+          <tr><td>AI agent</td><td>OpenCode v2.4.2 (local, manual install)</td></tr>
+          <tr><td>DI / storage</td><td>Hilt 2.60.1, Room 3.0.3, DataStore 1.3.0</td></tr>
+          <tr><td>Targets</td><td>compileSdk/targetSdk 36, minSdk 26, arm64-v8a</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="docs">
+  <div class="wrap">
+    <h2>Documentation</h2>
+    <p class="section-sub">Design notes, build instructions and the per-version change log — all in the repository.</p>
+    <div class="doc-list">
+      <a href="https://github.com/&lt;owner&gt;/AgentIDE/blob/main/README.md"><b>README</b><span>Features, build instructions, architecture</span></a>
+      <a href="https://github.com/&lt;owner&gt;/AgentIDE/blob/main/docs/CHANGELOG.md"><b>Changelog</b><span>Per-version changes and what was verified</span></a>
+      <a href="https://github.com/&lt;owner&gt;/AgentIDE/blob/main/docs/ARCHITECTURE.md"><b>Architecture</b><span>Module map, data flow, phase checklist</span></a>
+      <a href="https://github.com/&lt;owner&gt;/AgentIDE/blob/main/docs/RUNTIME.md"><b>Runtime</b><span>proot runtime and install procedure</span></a>
+      <a href="https://github.com/&lt;owner&gt;/AgentIDE/blob/main/docs/OPENCODE_INTEGRATION.md"><b>OpenCode integration</b><span>OpenCode v2.4.2 HTTP/SSE API surface</span></a>
+      <a href="https://github.com/&lt;owner&gt;/AgentIDE/blob/main/docs/SECURITY.md"><b>Security</b><span>Boundaries, secrets, filesystem, permissions</span></a>
+    </div>
+  </div>
+</section>
+
+<section id="contributing">
+  <div class="wrap">
+    <h2>Contributing &amp; license</h2>
+    <p class="section-sub">Issues and pull requests are welcome. Before submitting, run the full gate and make sure it is green: <code>./gradlew test lint assembleDebug</code>. One convention matters here: a green build is not a claim that something works on a device — device behaviour is proven only on hardware, and the changelog records what was actually verified.</p>
+    <p>AgentIDE is free software under the <a href="https://github.com/&lt;owner&gt;/AgentIDE/blob/main/LICENSE">GNU General Public License v3.0</a>. The vendored SoraX editor engine is LGPL-2.1; the Termux terminal libraries are Apache-2.0. OpenCode and the Linux rootfs images are downloaded at install time and keep their own licenses.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="left">AgentIDE is free software under GPL-3.0. Built for coding on your phone — no server required.</div>
+    <div><a href="https://github.com/&lt;owner&gt;/AgentIDE">GitHub</a> &nbsp;·&nbsp; <a href="https://github.com/&lt;owner&gt;/AgentIDE/releases">Releases</a> &nbsp;·&nbsp; <a href="https://github.com/&lt;owner&gt;/AgentIDE/blob/main/docs/CHANGELOG.md">Changelog</a></div>
+  </div>
+</footer>
+
+</body>
+</html>
